@@ -10,7 +10,7 @@
     # 1. Import Variables
     - name: Import VPC Variables
       ansible.builtin.include_vars:
-        file: vars/vpc_setup.yml
+        file: vars/vpc_setup.txt
 
     # 2. Create VPC
     - name: Create VProfile VPC
@@ -154,7 +154,7 @@
         state: present
       register: natgw
 
-    # 13. Create Private Route Table
+   # 13. Create Private Route Table
     - name: Create Private Route Table
       amazon.aws.ec2_vpc_route_table:
         vpc_id: "{{ vpcout.vpc.id }}"
@@ -166,7 +166,7 @@
           - "{{ privsubnet2.subnet.id }}"
         routes:
           - dest: "0.0.0.0/0"
-            gateway_id: "{{ natgw.nat_gateway_id }}"
+            nat_gateway_id: "{{ natgw.nat_gateway_id }}"
         state: present
       register: privateroute
 
