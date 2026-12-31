@@ -1,3 +1,4 @@
+
 ---
 - name: Create AWS VPC Infrastructure
   hosts: localhost
@@ -12,7 +13,7 @@
         file: vars/vpc_setup.yml
 
     # 2. Create VPC
-    - name: Create vprofile VPC
+    - name: Create VProfile VPC
       amazon.aws.ec2_vpc_net:
         name: "{{ vpc_name }}"
         cidr_block: "{{ vpc_cidr }}"
@@ -20,56 +21,100 @@
         dns_support: true
         dns_hostnames: true
         tenancy: default
+        tags:
+          Name: "{{ vpc_name }}"
         state: "{{ state }}"
       register: vpcout
 
-    # 3. Display VPC ID
-    - name: Display VPC ID
-      ansible.builtin.debug:
-        msg: "VPC ID: {{ vpcout.vpc.id }}"
-
-    # 4. Create Subnet 1
-    - name: Create Subnet 1
+    # 3. Create Public Subnet 1
+    - name: Create Public Subnet 1
       amazon.aws.ec2_vpc_subnet:
         vpc_id: "{{ vpcout.vpc.id }}"
         cidr: "{{ Subnet1 }}"
         az: "{{ Zone1 }}"
         region: "{{ vpc_region }}"
         map_public: true
+        tags:
+          Name: "vprofile-pubsub1"
         state: present
       register: subnet1
 
-    # 5. Create Subnet 2
-    - name: Create Subnet 2
+    # 4. Create Public Subnet 2
+    - name: Create Public Subnet 2
       amazon.aws.ec2_vpc_subnet:
         vpc_id: "{{ vpcout.vpc.id }}"
         cidr: "{{ Subnet2 }}"
         az: "{{ Zone2 }}"
         region: "{{ vpc_region }}"
         map_public: true
+        tags:
+          Name: "vprofile-pubsub2"
         state: present
       register: subnet2
 
-    # 6. Create Subnet 3
-    - name: Create Subnet 3
+    # 5. Create Public Subnet 3
+    - name: Create Public Subnet 3
       amazon.aws.ec2_vpc_subnet:
         vpc_id: "{{ vpcout.vpc.id }}"
         cidr: "{{ Subnet3 }}"
         az: "{{ Zone3 }}"
         region: "{{ vpc_region }}"
         map_public: true
+        tags:
+          Name: "vprofile-pubsub3"
         state: present
       register: subnet3
 
-    # 7. Create Internet Gateway
+    # 6. Create Public Subnet 4
+    - name: Create Public Subnet 4
+      amazon.aws.ec2_vpc_subnet:
+        vpc_id: "{{ vpcout.vpc.id }}"
+        cidr: "{{ Subnet4 }}"
+        az: "{{ Zone1 }}"
+        region: "{{ vpc_region }}"
+        map_public: true
+        tags:
+          Name: "vprofile-pubsub4"
+        state: present
+      register: subnet4
+
+    # 7. Create Private Subnet 1
+    - name: Create Private Subnet 1
+      amazon.aws.ec2_vpc_subnet:
+        vpc_id: "{{ vpcout.vpc.id }}"
+        cidr: "{{ PrivSubnet1 }}"
+        az: "{{ Zone1 }}"
+        region: "{{ vpc_region }}"
+        map_public: false
+        tags:
+          Name: "vprofile-privsub1"
+        state: present
+      register: privsubnet1
+
+    # 8. Create Private Subnet 2
+    - name: Create Private Subnet 2
+      amazon.aws.ec2_vpc_subnet:
+        vpc_id: "{{ vpcout.vpc.id }}"
+        cidr: "{{ PrivSubnet2 }}"
+        az: "{{ Zone2 }}"
+        region: "{{ vpc_region }}"
+        map_public: false
+        tags:
+          Name: "vprofile-privsub2"
+        state: present
+      register: privsubnet2
+
+    # 9. Create Internet Gateway
     - name: Create Internet Gateway
       amazon.aws.ec2_vpc_igw:
         vpc_id: "{{ vpcout.vpc.id }}"
         region: "{{ vpc_region }}"
+        tags:
+          Name: "vprofile-igw"
         state: present
       register: igwout
 
-    # 8. Create Public Route Table
+    # 10. Create Public Route Table
     - name: Create Public Route Table
       amazon.aws.ec2_vpc_route_table:
         vpc_id: "{{ vpcout.vpc.id }}"
@@ -80,19 +125,64 @@
           - "{{ subnet1.subnet.id }}"
           - "{{ subnet2.subnet.id }}"
           - "{{ subnet3.subnet.id }}"
+          - "{{ subnet4.subnet.id }}"
         routes:
           - dest: "0.0.0.0/0"
             gateway_id: "{{ igwout.gateway_id }}"
         state: present
-      register: routeout
+      register: publicroute
 
-    # 9. Display Infrastructure Details
+    # 11. Allocate Elastic IP for NAT Gateway
+    - name: Allocate Elastic IP
+      amazon.aws.ec2_eip:
+        region: "{{ vpc_region }}"
+        in_vpc: true
+        tags:
+          Name: "vprofile-nat-eip"
+        state: present
+      register: nat_eip
+
+    # 12. Create NAT Gateway in Public Subnet 1
+    - name: Create NAT Gateway
+      amazon.aws.ec2_vpc_nat_gateway:
+        subnet_id: "{{ subnet1.subnet.id }}"
+        allocation_id: "{{ nat_eip.allocation_id }}"
+        region: "{{ vpc_region }}"
+        wait: true
+        tags:
+          Name: "vprofile-nat-gw"
+        state: present
+      register: natgw
+
+    # 13. Create Private Route Table
+    - name: Create Private Route Table
+      amazon.aws.ec2_vpc_route_table:
+        vpc_id: "{{ vpcout.vpc.id }}"
+        region: "{{ vpc_region }}"
+        tags:
+          Name: "vprofile-private-rt"
+        subnets:
+          - "{{ privsubnet1.subnet.id }}"
+          - "{{ privsubnet2.subnet.id }}"
+        routes:
+          - dest: "0.0.0.0/0"
+            gateway_id: "{{ natgw.nat_gateway_id }}"
+        state: present
+      register: privateroute
+
+    # 14. Display Infrastructure Details
     - name: Display Infrastructure Details
       ansible.builtin.debug:
         msg:
           - "VPC ID: {{ vpcout.vpc.id }}"
+          - "VPC CIDR: {{ vpc_cidr }}"
           - "Internet Gateway: {{ igwout.gateway_id }}"
-          - "Subnet 1: {{ subnet1.subnet.id }}"
-          - "Subnet 2: {{ subnet2.subnet.id }}"
-          - "Subnet 3: {{ subnet3.subnet.id }}"
-          - "Route Table: {{ routeout.route_table.id }}"
+          - "Public Subnet 1: {{ subnet1.subnet.id }}"
+          - "Public Subnet 2: {{ subnet2.subnet.id }}"
+          - "Public Subnet 3: {{ subnet3.subnet.id }}"
+          - "Public Subnet 4: {{ subnet4.subnet.id }}"
+          - "Private Subnet 1: {{ privsubnet1.subnet.id }}"
+          - "Private Subnet 2: {{ privsubnet2.subnet.id }}"
+          - "NAT Gateway: {{ natgw.nat_gateway_id }}"
+          - "Public Route Table: {{ publicroute.route_table.id }}"
+          - "Private Route Table: {{ privateroute.route_table.id }}"
