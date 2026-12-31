@@ -1,0 +1,3 @@
+bastion_ami: ami-0a0081a88111d4715
+region: use-east-1
+MYIP: 108.18.222.178/32
