@@ -168,3 +168,21 @@
             nat_gateway_id: "{{ natgw.nat_gateway_id }}"
         state: present
       register: privateroute
+
+    # 14. Display Infrastructure Details
+    - name: Display Infrastructure Details
+      ansible.builtin.debug:
+        msg:
+          - vpcid: "{{ vpcout.vpc.id }}"
+          - pubsub1id: "{{ subnet1.subnet.id }}"
+          - pubsub2id: "{{ subnet2.subnet.id }}"
+          - pubsub3id: "{{ subnet3.subnet.id }}"
+          - pubsub4id: "{{ subnet4.subnet.id }}"
+          - privsub1id: "{{ privsubnet1.subnet.id }}"
+          - privsub2id: "{{ privsubnet2.subnet.id }}"
+          - igwid: "{{ igwout.gateway_id }}"
+          - pubRTid: "{{ publicroute.route_table.id }}"
+          - NATGWid: "{{ natgw.nat_gateway_id }}"
+          - privRTid: "{{ privateroute.route_table.id }}"
+          - EIP: "{{ nat_eip.public_ip }}"
+          - VPC CIDR: "{{ vpcout.vpc.cidr_block }}"
