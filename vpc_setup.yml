@@ -186,3 +186,4 @@
           - "Public Route Table: {{ publicroute.route_table.id }}"
           - "Private Route Table: {{ privateroute.route_table.id }}"
           - "Elastic IP for NAT Gateway: {{ nat_eip.public_ip }}"
+
