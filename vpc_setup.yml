@@ -170,19 +170,19 @@
       register: privateroute
 
     # 14. Display Infrastructure Details
-    - name: Display Infrastructure Details
-      ansible.builtin.debug:
-        msg:
-          - vpcid: "{{ vpcout.vpc.id }}"
-          - pubsub1id: "{{ subnet1.subnet.id }}"
-          - pubsub2id: "{{ subnet2.subnet.id }}"
-          - pubsub3id: "{{ subnet3.subnet.id }}"
-          - pubsub4id: "{{ subnet4.subnet.id }}"
-          - privsub1id: "{{ privsubnet1.subnet.id }}"
-          - privsub2id: "{{ privsubnet2.subnet.id }}"
-          - igwid: "{{ igwout.gateway_id }}"
-          - pubRTid: "{{ publicroute.route_table.id }}"
-          - NATGWid: "{{ natgw.nat_gateway_id }}"
-          - privRTid: "{{ privateroute.route_table.id }}"
-          - EIP: "{{ nat_eip.public_ip }}"
-          - VPC CIDR: "{{ vpcout.vpc.cidr_block }}"
+- name: Display Infrastructure Details
+  ansible.builtin.debug:
+    msg:
+      - "VPC ID: {{ vpcout.vpc.id }}"
+      - "VPC CIDR: {{ vpcout.vpc.cidr_block }}"
+      - "Public Subnet 1 ID: {{ subnet1.subnet.id }}"
+      - "Public Subnet 2 ID: {{ subnet2.subnet.id }}"
+      - "Public Subnet 3 ID: {{ subnet3.subnet.id }}"
+      - "Public Subnet 4 ID: {{ subnet4.subnet.id }}"
+      - "Private Subnet 1 ID: {{ privsubnet1.subnet.id }}"
+      - "Private Subnet 2 ID: {{ privsubnet2.subnet.id }}"
+      - "Internet Gateway ID: {{ igwout.gateway_id }}"
+      - "Public Route Table ID: {{ publicroute.route_table.id }}"
+      - "NAT Gateway ID: {{ natgw.nat_gateway_id }}"
+      - "Private Route Table ID: {{ privateroute.route_table.id }}"
+      - "Elastic IP: {{ nat_eip.public_ip }}"
