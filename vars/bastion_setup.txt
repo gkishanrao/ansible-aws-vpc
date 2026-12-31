@@ -1,8 +1,8 @@
 
 ---
-bastion_ami: "ami-0a0081a88111d4715"
+bastion_ami: ""
 region: "us-east-1"
-MPIP: "108.18.222.178/32"
+MPIP: ""
 
 bastion_instance_type: "t3.micro"
 bastion_name: "vprofile-bastion"
