@@ -131,11 +131,14 @@
         state: present
       register: publicroute
 
-    # 11. Allocate Elastic IP for NAT Gateway
-    - name: Allocate Elastic IP
+        # 11. Allocate or Reuse Elastic IP for NAT Gateway
+    - name: Allocate or Reuse Elastic IP
       amazon.aws.ec2_eip:
         region: "{{ vpc_region }}"
         in_vpc: true
+        reuse_existing_ip_allowed: true
+        tag_name: "Name"
+        tag_value: "vprofile-nat-eip"
         tags:
           Name: "vprofile-nat-eip"
         state: present
