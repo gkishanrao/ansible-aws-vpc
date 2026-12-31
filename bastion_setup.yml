@@ -1,0 +1,56 @@
+
+---
+- name: Create AWS Bastion Host
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  tasks:
+
+    # 1. Import Variables
+    - name: Import Bastion Variables
+      ansible.builtin.include_vars:
+        file: vars/bastion_setup.txt
+
+    # 2. Create Security Group
+    - name: Create Bastion Security Group
+      amazon.aws.ec2_security_group:
+        name: bastion-sg
+        description: Security group for Bastion Host
+        region: "{{ region }}"
+        vpc_id: "{{ vpc_id }}"
+        rules:
+          - proto: tcp
+            ports:
+              - 22
+            cidr_ip: "{{ MPIP }}"
+            rule_desc: Allow SSH from management IP
+        rules_egress:
+          - proto: -1
+            cidr_ip: 0.0.0.0/0
+        state: present
+      register: bastion_sg
+
+    # 3. Launch Bastion EC2 Instance
+    - name: Launch Bastion Host
+      amazon.aws.ec2_instance:
+        name: "{{ bastion_name }}"
+        key_name: "{{ bastion_key_name }}"
+        instance_type: "{{ bastion_instance_type }}"
+        image_id: "{{ bastion_ami }}"
+        region: "{{ region }}"
+        vpc_subnet_id: "{{ public_subnet_id }}"
+        security_group: "{{ bastion_sg.group_id }}"
+        network:
+          assign_public_ip: true
+        state: running
+        wait: true
+      register: bastion_instance
+
+    # 4. Display Bastion Details
+    - name: Display Bastion Information
+      ansible.builtin.debug:
+        msg:
+          - "Bastion Instance ID: {{ bastion_instance.instances[0].instance_id }}"
+          - "Bastion Public IP: {{ bastion_instance.instances[0].public_ip_address }}"
+          - "Security Group: {{ bastion_sg.group_id }}"
