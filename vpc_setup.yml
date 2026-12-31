@@ -169,7 +169,7 @@
         state: present
       register: privateroute
 
-        # 14. Display Infrastructure Details
+    # 14. Display Infrastructure Details
     - name: Display Infrastructure Details
       ansible.builtin.debug:
         msg:
